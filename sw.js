@@ -1,6 +1,6 @@
 /* صديقك لتنظيم يومك — service worker
    VERSION بيتغير مع كل تحديث، فأي تعديل بيوصل لكل الأجهزة أوتوماتيك. */
-const VERSION = '20261217-2';
+const VERSION = '20261217-3';
 const CACHE = 'dayorg-' + VERSION;
 const SHELL = [
   './',
@@ -9,6 +9,7 @@ const SHELL = [
   './app.css',
   './app.js',
   './pwa.js',
+  './push.js',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-192.png',
@@ -92,4 +93,41 @@ self.addEventListener('fetch', function (event) {
     return;
   }
   event.respondWith(staleWhileRevalidate(request));
+});
+
+/* ---------- web push (إشعار والمهمة معادها جان / التطبيق مقفول) ---------- */
+self.addEventListener('push', function (event) {
+  var data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  var title = (data && data.title) || 'صديقك لتنظيم يومك';
+  var opts = {
+    body: (data && data.body) || '',
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
+    vibrate: [300, 120, 300],
+    tag: (data && data.tag) || 'dayorg-due',
+    renotify: true,
+    lang: 'ar',
+    dir: 'rtl',
+    data: { url: './' }
+  };
+  event.waitUntil(self.registration.showNotification(title, opts));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  event.waitUntil((async function () {
+    var list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url.indexOf(self.registration.scope) === 0) {
+        try { await list[i].focus(); } catch (e) {}
+        return;
+      }
+    }
+    await clients.openWindow(self.registration.scope);
+  })());
 });

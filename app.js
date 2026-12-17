@@ -114,6 +114,16 @@
     save();
   }
 
+  function pushSchedule(t) {
+    try { if (window.DayorgPush && t && t.when && !t.done) window.DayorgPush.schedule(t); } catch (e) {}
+  }
+  function pushCancel(id) {
+    try { if (window.DayorgPush) window.DayorgPush.cancel(id); } catch (e) {}
+  }
+  function pushSyncAll() {
+    for (var i = 0; i < tasks.length; i++) if (tasks[i].when && !tasks[i].done) pushSchedule(tasks[i]);
+  }
+
   function findTask(id) {
     for (var i = 0; i < tasks.length; i++) if (tasks[i].id === id) return i;
     return -1;
@@ -127,7 +137,10 @@
     ASKED = true;
     if (!('Notification' in window)) return;
     if (Notification.permission !== 'default') return;
-    try { Notification.requestPermission(); } catch (e) {}
+    try {
+      var pr = Notification.requestPermission();
+      if (pr && pr.then) pr.then(function (res) { if (res === 'granted') pushSyncAll(); });
+    } catch (e) {}
   }
 
   function notify(title, body) {
@@ -214,11 +227,14 @@
     var act = btn.getAttribute('data-act');
     if (act === 'toggle') {
       tasks[idx].done = !tasks[idx].done;
-      if (tasks[idx].done) tasks[idx].notified = true;
+      if (tasks[idx].done) { tasks[idx].notified = true; pushCancel(tasks[idx].id); }
+      else { pushSchedule(tasks[idx]); }
       render();
       schedule();
     } else if (act === 'del') {
+      var goneId = tasks[idx].id;
       tasks.splice(idx, 1);
+      pushCancel(goneId);
       render();
       schedule();
     } else if (act === 'when') {
@@ -228,6 +244,7 @@
 
   $('clearAll').addEventListener('click', function () {
     if (!tasks.length) return;
+    for (var i = 0; i < tasks.length; i++) pushCancel(tasks[i].id);
     tasks = [];
     render();
     schedule();
@@ -306,6 +323,15 @@
       return;
     }
     if (whenIso) askPermission();
+    if (editingId) {
+      pushCancel(editingId);
+      if (whenIso) {
+        var ei = findTask(editingId);
+        if (ei >= 0) pushSchedule(tasks[ei]);
+      }
+    } else if (whenIso && tasks.length) {
+      pushSchedule(tasks[tasks.length - 1]);
+    }
     schedule();
     fireDue();
     closeSheet();
