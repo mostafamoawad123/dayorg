@@ -1,0 +1,19 @@
+{
+  "name": "صديقك لتنظيم يومك",
+  "short_name": "صديقك لتنظيم يومك",
+  "description": "اكتب مهامك، علّم اللي خلص، وشوف ماشي على كام. كل حاجة بتتحفظ على جهازك.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#282e3c",
+  "theme_color": "#3a4259",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

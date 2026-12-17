@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صديقك لتنظيم يومك</title>
+<meta name="description" content="صديقك لتنظيم يومك: اكتب مهامك، علّم اللي خلص، وشوف ماشي على كام. كل حاجة بتتحفظ على جهازك.">
+<meta name="theme-color" content="#3A4259">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json?v=20261217-1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="صديقك لتنظيم يومك">
+<link rel="stylesheet" href="app.css?v=20261217-1">
+</head>
+<body>
+
+<header class="bar">
+  <h1>صديقك لتنظيم يومك</h1>
+  <button type="button" class="clear-btn" id="clearAll" aria-label="امسح كل المهام">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zm2.46-7.12 1.41-1.41L12 12.59l2.12-2.12 1.41 1.41L13.41 14l2.12 2.12-1.41 1.41L12 15.41l-2.12 2.12-1.41-1.41L10.59 14l-2.13-2.12zM15.5 4l-1-1h-5l-1 1H5v2h14V4z"></path></svg>
+  </button>
+</header>
+
+<div class="count" id="count">0/0</div>
+
+<main class="list" id="list"></main>
+
+<button type="button" class="fab" id="fab" aria-label="ضيف مهمة">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+</button>
+
+<div class="sheet-wrap" id="sheet" hidden>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="مهمة جديدة">
+    <div class="field">
+      <label for="input">هتعمل اي النهاردة؟ 😊</label>
+      <input id="input" type="text" maxlength="60" autocomplete="off" aria-label="هتعمل اي النهاردة؟">
+    </div>
+    <div class="chars" id="chars">0/60</div>
+    <button type="button" class="add" id="add">ADD</button>
+  </div>
+</div>
+
+<div class="pwab" id="pwab" hidden role="dialog" aria-live="polite" aria-label="تثبيت التطبيق">
+  <span class="pwab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg></span>
+  <div class="pwab-txt" id="pwabTxt"><b>ثبّت التطبيق على موبايلك</b><span>يفتح من غير المتصفح، وشغال من غير نت.</span></div>
+  <button class="pwab-go" id="pwabGo" type="button">تثبيت</button>
+</div>
+
+<script src="app.js?v=20261217-1" defer></script>
+<script src="pwa.js?v=20261217-1" defer></script>
+</body>
+</html>
