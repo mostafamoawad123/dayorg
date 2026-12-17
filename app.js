@@ -11,8 +11,14 @@
   var sheet = $('sheet');
   var input = $('input');
   var chars = $('chars');
+  var whenEl = $('when');
+  var whenLbl = $('whenLbl');
+  var whenClear = $('whenClear');
+  var whenRow = $('whenRow');
 
   var tasks = [];
+  var editingId = null;
+  var timerId = null;
 
   /* ---------- storage ---------- */
   function load() {
@@ -26,16 +32,58 @@
     try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {}
   }
 
-  /* ---------- render ---------- */
-  var ICON_X = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>';
-  var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path></svg>';
-  var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg>';
+  /* ---------- helpers ---------- */
+  var DAYS = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+  function whenTime(t) {
+    if (!t || !t.when) return null;
+    var ts = new Date(t.when).getTime();
+    return isNaN(ts) ? null : ts;
+  }
+
+  function isDue(t) {
+    var ts = whenTime(t);
+    return ts !== null && !t.done && ts <= Date.now();
+  }
+
+  function fmtWhen(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var now = new Date();
+    var a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var b = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var diff = Math.round((b - a) / 86400000);
+    var day;
+    if (diff === 0) day = 'النهاردة';
+    else if (diff === 1) day = 'بكرة';
+    else if (diff === -1) day = 'امبارح';
+    else if (diff > 1 && diff < 7) day = DAYS[d.getDay()];
+    else day = d.getDate() + '/' + (d.getMonth() + 1);
+    var h = d.getHours();
+    var m = d.getMinutes();
+    var ap = h < 12 ? 'ص' : 'م';
+    var h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return day + ' ' + h12 + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
+  }
+
+  function toInputValue(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
 
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
+
+  /* ---------- render ---------- */
+  var ICON_X = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>';
+  var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path></svg>';
+  var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg>';
 
   function render() {
     var done = tasks.filter(function (t) { return t.done; }).length;
@@ -46,8 +94,14 @@
     var html = '';
     for (var i = 0; i < tasks.length; i++) {
       var t = tasks[i];
+      var when = whenTime(t);
       html += '<article class="task' + (t.done ? ' done' : '') + '" data-id="' + t.id + '">' +
-        '<p>' + esc(t.text) + '</p>' +
+        '<div class="txt">' +
+          '<p>' + esc(t.text) + '</p>' +
+          (when !== null
+            ? '<button type="button" class="when' + (isDue(t) ? ' due' : '') + '" data-act="when" data-id="' + t.id + '" aria-label="غيّر ميعاد المهمة">' + esc(fmtWhen(t.when)) + '</button>'
+            : '') +
+        '</div>' +
         '<div class="acts">' +
           '<button type="button" class="toggle" data-act="toggle" data-id="' + t.id + '" aria-label="' + (t.done ? 'رجّعها' : 'خلصتها') + '" aria-pressed="' + (t.done ? 'true' : 'false') + '">' +
             (t.done ? ICON_CHECK : ICON_X) +
@@ -60,22 +114,96 @@
     save();
   }
 
+  function findTask(id) {
+    for (var i = 0; i < tasks.length; i++) if (tasks[i].id === id) return i;
+    return -1;
+  }
+
+  /* ---------- notifications ---------- */
+  var ASKED = false;
+
+  function askPermission() {
+    if (ASKED) return;
+    ASKED = true;
+    if (!('Notification' in window)) return;
+    if (Notification.permission !== 'default') return;
+    try { Notification.requestPermission(); } catch (e) {}
+  }
+
+  function notify(title, body) {
+    var opts = {
+      body: body,
+      icon: 'icon-192.png',
+      badge: 'icon-192.png',
+      vibrate: [300, 120, 300],
+      tag: 'dayorg-due',
+      renotify: true,
+      lang: 'ar'
+    };
+    try { if (navigator.vibrate) navigator.vibrate([300, 120, 300]); } catch (e) {}
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then(function (reg) {
+        try { reg.showNotification(title, opts); } catch (e) {}
+      }).catch(function () {});
+    } else {
+      try { new Notification(title, opts); } catch (e) {}
+    }
+  }
+
+  function dueNow() {
+    var now = Date.now();
+    return tasks.filter(function (t) {
+      var ts = whenTime(t);
+      return ts !== null && !t.done && !t.notified && ts <= now;
+    });
+  }
+
+  function fireDue() {
+    var due = dueNow();
+    if (!due.length) return;
+    for (var i = 0; i < due.length; i++) due[i].notified = true;
+    save();
+    var title, body;
+    if (due.length === 1) {
+      title = 'ميعاد مهمة';
+      body = due[0].text;
+    } else {
+      title = 'فات معاد ' + due.length + ' مهام';
+      body = due.slice(0, 3).map(function (t) { return '• ' + t.text; }).join('\n');
+    }
+    notify(title, body);
+    render();
+  }
+
+  function schedule() {
+    if (timerId) { clearTimeout(timerId); timerId = null; }
+    var now = Date.now();
+    var next = null;
+    for (var i = 0; i < tasks.length; i++) {
+      var t = tasks[i];
+      if (t.done || t.notified) continue;
+      var ts = whenTime(t);
+      if (ts !== null && ts > now && (next === null || ts < next)) next = ts;
+    }
+    if (next !== null) {
+      timerId = setTimeout(function () { fireDue(); schedule(); }, Math.max(400, Math.min(2147483000, next - now + 250)));
+    }
+  }
+
   /* ---------- actions ---------- */
-  function addTask(text) {
+  function addTask(text, whenIso) {
     var clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX);
     if (!clean) return false;
     tasks.push({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       text: clean,
-      done: false
+      done: false,
+      when: whenIso || null,
+      notified: false
     });
     render();
     return true;
-  }
-
-  function findTask(id) {
-    for (var i = 0; i < tasks.length; i++) if (tasks[i].id === id) return i;
-    return -1;
   }
 
   list.addEventListener('click', function (e) {
@@ -83,12 +211,18 @@
     if (!btn) return;
     var idx = findTask(btn.getAttribute('data-id'));
     if (idx < 0) return;
-    if (btn.getAttribute('data-act') === 'toggle') {
+    var act = btn.getAttribute('data-act');
+    if (act === 'toggle') {
       tasks[idx].done = !tasks[idx].done;
+      if (tasks[idx].done) tasks[idx].notified = true;
       render();
-    } else {
+      schedule();
+    } else if (act === 'del') {
       tasks.splice(idx, 1);
       render();
+      schedule();
+    } else if (act === 'when') {
+      openSheet(tasks[idx]);
     }
   });
 
@@ -96,17 +230,35 @@
     if (!tasks.length) return;
     tasks = [];
     render();
+    schedule();
   });
 
   /* ---------- add sheet ---------- */
-  function openSheet() {
+  function updateWhenLbl() {
+    var v = whenEl.value;
+    if (v) {
+      whenLbl.textContent = fmtWhen(new Date(v).toISOString());
+      whenLbl.classList.add('set');
+      whenClear.hidden = false;
+    } else {
+      whenLbl.textContent = 'ضيف ميعاد (اختياري)';
+      whenLbl.classList.remove('set');
+      whenClear.hidden = true;
+    }
+  }
+
+  function openSheet(task) {
     sheet.hidden = false;
-    input.value = '';
+    editingId = task ? task.id : null;
+    input.value = task ? task.text : '';
+    whenEl.value = task && task.when ? toInputValue(task.when) : '';
     updateChars();
+    updateWhenLbl();
     setTimeout(function () { input.focus(); }, 60);
   }
   function closeSheet() {
     sheet.hidden = true;
+    editingId = null;
     input.blur();
   }
   function updateChars() {
@@ -114,7 +266,7 @@
     chars.textContent = input.value.length + '/' + MAX;
   }
 
-  $('fab').addEventListener('click', openSheet);
+  $('fab').addEventListener('click', function () { openSheet(null); });
   $('scrim').addEventListener('click', closeSheet);
   input.addEventListener('input', updateChars);
   input.addEventListener('keydown', function (e) {
@@ -123,13 +275,54 @@
   });
   $('add').addEventListener('click', submit);
 
+  whenEl.addEventListener('change', function () {
+    updateWhenLbl();
+    if (whenEl.value) askPermission();
+  });
+  whenClear.addEventListener('click', function (e) {
+    e.stopPropagation();
+    whenEl.value = '';
+    updateWhenLbl();
+  });
+
   function submit() {
-    if (addTask(input.value)) closeSheet();
-    else input.focus();
+    var text = input.value.replace(/\s+/g, ' ').trim().slice(0, MAX);
+    if (!text) { input.focus(); return; }
+    var whenIso = null;
+    if (whenEl.value) {
+      var d = new Date(whenEl.value);
+      if (!isNaN(d.getTime())) whenIso = d.toISOString();
+    }
+    if (editingId) {
+      var i = findTask(editingId);
+      if (i >= 0) {
+        tasks[i].text = text;
+        tasks[i].when = whenIso;
+        tasks[i].notified = false;
+      }
+      render();
+    } else if (!addTask(text, whenIso)) {
+      input.focus();
+      return;
+    }
+    if (whenIso) askPermission();
+    schedule();
+    fireDue();
+    closeSheet();
   }
+
+  /* ---------- wake ups ---------- */
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { fireDue(); render(); schedule(); }
+  });
+  window.addEventListener('focus', function () { fireDue(); render(); schedule(); });
+  setInterval(function () { fireDue(); schedule(); }, 20000);
 
   /* ---------- boot ---------- */
   load();
   render();
   updateChars();
+  updateWhenLbl();
+  fireDue();
+  schedule();
 })();

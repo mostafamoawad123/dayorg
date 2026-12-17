@@ -1,6 +1,6 @@
 /* صديقك لتنظيم يومك — service worker
    VERSION بيتغير مع كل تحديث، فأي تعديل بيوصل لكل الأجهزة أوتوماتيك. */
-const VERSION = '20261217-1';
+const VERSION = '20261217-2';
 const CACHE = 'dayorg-' + VERSION;
 const SHELL = [
   './',

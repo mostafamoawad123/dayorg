@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#3A4259">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="manifest" href="manifest.json?v=20261217-1">
+<link rel="manifest" href="manifest.json?v=20261217-2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="صديقك لتنظيم يومك">
-<link rel="stylesheet" href="app.css?v=20261217-1">
+<link rel="stylesheet" href="app.css?v=20261217-2">
 </head>
 <body>
 
@@ -39,6 +39,12 @@
       <input id="input" type="text" maxlength="60" autocomplete="off" aria-label="هتعمل اي النهاردة؟">
     </div>
     <div class="chars" id="chars">0/60</div>
+    <div class="whenrow" id="whenRow">
+      <input type="datetime-local" id="when" aria-label="ميعاد المهمة">
+      <span class="when-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+      <span class="when-lbl" id="whenLbl">ضيف ميعاد (اختياري)</span>
+      <button type="button" class="when-x" id="whenClear" aria-label="امسح الميعاد" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg></button>
+    </div>
     <button type="button" class="add" id="add">ADD</button>
   </div>
 </div>
@@ -49,7 +55,7 @@
   <button class="pwab-go" id="pwabGo" type="button">تثبيت</button>
 </div>
 
-<script src="app.js?v=20261217-1" defer></script>
-<script src="pwa.js?v=20261217-1" defer></script>
+<script src="app.js?v=20261217-2" defer></script>
+<script src="pwa.js?v=20261217-2" defer></script>
 </body>
 </html>
