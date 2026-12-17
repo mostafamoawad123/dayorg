@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var ENDPOINT = '';                    /* https://dayorg-push.<account>.workers.dev */
+  var ENDPOINT = 'https://dayorg-push.mwd77785.workers.dev';                    /* https://dayorg-push.<account>.workers.dev */
   var SID_KEY = 'dayorg.sid.v1';
   var VAPID_KEY = 'dayorg.vapid.v1';
 

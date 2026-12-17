@@ -142,19 +142,17 @@ async function sendPush(sub, payloadObj, keys) {
 
 /* ---------- jobs ---------- */
 function jobKey(at, sid, tag) {
-  const pad = String(at).padStart(15, '0');
-  return 'job:' + pad + ':' + sid + ':' + (tag || '');
+  return 'job:' + sid + ':' + (tag || '');
 }
 
 async function cancelJobs(env, sid, tag) {
-  const list = await env.SCHED.list({ prefix: 'job:' });
-  const dels = [];
-  for (const k of list.keys) {
-    const parts = k.name.split(':');
-    if (parts[2] === sid && parts[3] === (tag || '')) dels.push(env.SCHED.delete(k.name));
+  if (tag) {
+    await env.SCHED.delete(jobKey(0, sid, tag));
+    return 1;
   }
-  await Promise.all(dels);
-  return dels.length;
+  const list = await env.SCHED.list({ prefix: 'job:' + sid + ':' });
+  await Promise.all(list.keys.map(function (k) { return env.SCHED.delete(k.name); }));
+  return list.keys.length;
 }
 
 async function runDue(env) {
@@ -162,11 +160,9 @@ async function runDue(env) {
   const list = await env.SCHED.list({ prefix: 'job:' });
   let sent = 0;
   for (const k of list.keys) {
-    const at = Number(k.name.split(':')[1]);
-    if (!at || at > now) continue;
     const job = await env.SCHED.get(k.name, 'json');
+    if (!job || !job.at || job.at > now) continue;
     await env.SCHED.delete(k.name);
-    if (!job) continue;
     const sub = await env.SCHED.get('sub:' + job.sid, 'json');
     if (!sub) continue;
     try {
