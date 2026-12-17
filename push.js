@@ -59,10 +59,9 @@
     });
   }
 
-  /* بيسجّل الاشتراك مرة واحدة وبيرجّع sid */
-  function ensure() {
+  /* بيسجّل الاشتراك من جديد في كل مرة يفتح التطبيق، وبيصلّح أي تسجيل قديم باظ */
+  function refresh() {
     if (!supported()) return Promise.resolve(null);
-    if (getSid()) return Promise.resolve(getSid());
     if (busy) return busy;
     busy = Promise.resolve().then(function () {
       if (Notification.permission !== 'granted') return null;
@@ -91,6 +90,11 @@
     return busy;
   }
 
+  function ensure() {
+    if (!supported()) return Promise.resolve(null);
+    return refresh();
+  }
+
   function schedule(task) {
     if (!supported() || !task || !task.when || task.done) return;
     var at = Date.parse(task.when);
@@ -114,5 +118,12 @@
     post('/cancel', { sid: id, tag: taskId }).catch(function () {});
   }
 
-  window.DayorgPush = { schedule: schedule, cancel: cancel, ready: supported };
+  /* إصلاح تلقائي: كل فتح للتطبيق يعيد تسجيل الجهاز عند السيرفر */
+  function autoRefresh() {
+    try { setTimeout(function () { refresh().catch(function () {}); }, 900); } catch (e) {}
+  }
+  if (document.readyState === 'complete') autoRefresh();
+  else window.addEventListener('load', autoRefresh);
+
+  window.DayorgPush = { schedule: schedule, cancel: cancel, ready: supported, refresh: refresh };
 })();
